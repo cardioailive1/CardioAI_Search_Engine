@@ -1,0 +1,93 @@
+import { html, $, root, get, post, acts, go, values, toast, money, date, title, icon, themeBtn, hasToken, setToken, api } from './lib.js';
+
+const top = () => html`<header class="top"><a class="brand" href="/"><img src="/logo.svg" alt="">CardioAI Search</a><div class="acts">${themeBtn()}<a class="btn sm" href="${hasToken() ? '/app' : '/login'}">${hasToken() ? 'Dashboard' : 'Sign in'}</a></div></header>`;
+const foot = html`<footer class="foot"><a href="https://www.cardioailive.com" target="_blank" rel="noopener">CardioAI</a>, Heart Matters. Our tools support clinicians and research; they do not replace medical advice.</footer>`;
+const show = (v) => { root.innerHTML = html`${top()}${v}${foot}`; };
+const sbox = (q = '') => html`<div class="sbox"><form data-do="search" role="search">${icon('index')}<input id="q" name="q" value="${q}" aria-label="Search" placeholder="Read an ECG, score claims risk, stream wearable data" autocomplete="off" maxlength="200" role="combobox" aria-expanded="false" aria-controls="sug"><button class="go">Search</button></form><div class="sug" id="sug" role="listbox" hidden></div></div>`;
+
+// The logo's corners each hold a product. A line runs out to every one that can help with what you type.
+function mesh(ps) {
+  const list = ps.slice(0, 7), n = list.length || 1;
+  const PTS = list.map((_, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [260 + 130 * Math.cos(a), 210 + 150 * Math.sin(a)].map((v) => Math.round(v)); });
+  const at = (k) => PTS.map(([x, y]) => [Math.round(260 + (x - 260) * k), Math.round(210 + (y - 210) * k)]); const poly = (p) => p.map((c) => c.join(',')).join(' '); const mid = at(0.7), core = at(0.42);
+  return html`<svg class="mesh" viewBox="0 0 520 420" role="navigation" aria-label="Main products"><polygon class="l o p1" points="${poly(PTS)}"/><polygon class="l p2" points="${poly(mid)}"/><polygon class="l p3" points="${poly(core)}"/>${PTS.map((p, i) => html`<line class="l" x1="${p[0]}" y1="${p[1]}" x2="${mid[i][0]}" y2="${mid[i][1]}"/>`)}
+    ${list.map((p, i) => { const [x, y] = PTS[i]; const side = x > 275 ? 1 : x < 245 ? -1 : 0; const nm = p.name.split(' '); const two = side && p.name.length > 10 && nm.length > 1; const h = Math.ceil(nm.length / 2); return html`<a href="/p/${p.slug}" data-k="${`${p.name} ${p.keywords}`.toLowerCase()}"><line class="ray" pathLength="1" x1="260" y1="210" x2="${x}" y2="${y}"/><circle class="h" cx="${x}" cy="${y}" r="30"/><circle class="d" cx="${x}" cy="${y}" r="9"/><text x="${x + side * 24}" y="${side ? y + (two ? -3 : 5) : y - 22}" text-anchor="${side > 0 ? 'start' : side < 0 ? 'end' : 'middle'}">${two ? html`<tspan>${nm.slice(0, h).join(' ')}</tspan><tspan x="${x + side * 24}" dy="18">${nm.slice(h).join(' ')}</tspan>` : p.name}</text></a>`; })}<circle class="hub" cx="260" cy="210" r="25"/><path class="heart" d="M260 224c-10-7-14-12-14-17 0-4 3-7 7-7 3 0 6 2 7 4 1-2 4-4 7-4 4 0 7 3 7 7 0 5-4 10-14 17z"/></svg>`;
+}
+const price = (p) => { const l = (p.plans || []).filter((x) => x.amount_cents).sort((a, b) => a.amount_cents - b.amount_cents)[0]; return l ? `From ${money(l.amount_cents)}${l.interval === 'month' ? ' a month' : ''}` : 'Ask for a price'; };
+export async function home() {
+  title(''); const draw = (ps) => show(html`<main><section class="hero"><div><h1>Find the CardioAI product for the job</h1><p class="lead">Say what you need done. We'll show you which product does it and what it costs.</p>${sbox()}</div><div class="net">${mesh(ps)}</div></section>
+    ${ps.length > 0 && html`<section class="dir" id="dir"><h2>All products</h2><ul>${ps.map((p) => html`<li data-k="${`${p.name} ${p.keywords}`.toLowerCase()}"><a href="/p/${p.slug}"><span class="wide">${p.name}</span><span>${p.tagline}</span><span class="pr num">${price(p)}</span></a></li>`)}</ul></section>`}</main>`);
+  draw([]); try { const ps = await get('/public/products'); const v = $('#q')?.value; if (location.pathname !== '/') return; draw(ps); $('#q').value = v || ''; light(v || ''); } catch (e) { toast(e.message, true); }
+  if (matchMedia('(min-width:861px)').matches) $('#q')?.focus({ preventScroll: true });
+}
+function light(v) {
+  const ws = v.trim().toLowerCase().split(/\s+/).filter((w) => w.length > 2).map((w) => ` ${w.replace(/(s|ing)$/, '')}`); let any = false;
+  document.querySelectorAll('.mesh a, .dir li').forEach((a) => { const on = ws.some((w) => ` ${a.dataset.k}`.includes(w)); any ||= on; a.classList.toggle(a.tagName === 'LI' ? 'hit' : 'lit', on); }); $('#dir')?.classList.toggle('f', any);
+}
+let st, sel = -1, seq = 0;
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'q') return; const v = e.target.value.trim().toLowerCase(); light(v);
+  clearTimeout(st); st = setTimeout(async () => { const n = ++seq; const r = v.length > 1 ? await get(`/public/suggest?q=${encodeURIComponent(v)}`).catch(() => []) : []; const box = $('#sug'); if (n !== seq || !box || document.activeElement?.id !== 'q') return; sel = -1; box.hidden = !r.length; $('#q').setAttribute('aria-expanded', !!r.length); box.innerHTML = html`${r.map((s, i) => html`<button type="button" role="option" id="s${i}" data-do="pick">${s}</button>`)}`; }, 140);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'q') return; const o = [...document.querySelectorAll('#sug button')]; if (e.key === 'Escape') return hide(); if (!o.length || !/^Arrow(Up|Down)$/.test(e.key)) return;
+  e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + o.length) % o.length; o.forEach((b, i) => b.setAttribute('aria-selected', i === sel)); e.target.value = o[sel].textContent; e.target.setAttribute('aria-activedescendant', o[sel].id);
+});
+const hide = () => { seq++; clearTimeout(st); const b = $('#sug'); if (b) { b.hidden = true; $('#q')?.setAttribute('aria-expanded', false); } };
+document.addEventListener('click', (e) => { if (!e.target.closest('.sbox')) hide(); });
+const goSearch = (q) => { hide(); if (q.trim()) go(`/search?q=${encodeURIComponent(q.trim())}`); };
+acts.search = (f) => goSearch(f.q.value); acts.pick = (b) => goSearch(b.textContent);
+
+const leadForm = (o = {}) => html`<form class="form" data-do="lead"><input type="hidden" name="product" value="${o.product}"><input type="hidden" name="ad" value="${o.ad}"><input type="hidden" name="query" value="${o.query}"><input class="hp" name="website_url" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label>Name<input name="name" required maxlength="200" autocomplete="name"></label><label>Work email<input name="email" type="email" required autocomplete="email"></label><label>Company<input name="company" maxlength="200" autocomplete="organization"></label><label>What do you need?<textarea name="message" maxlength="4000"></textarea></label><button class="go">Send</button><p class="small mute">We'll email you about this request. You can opt out at any time.</p></form>`;
+acts.lead = async (f) => { await post('/public/leads', values(f)); f.outerHTML = html`<p role="status"><b>Thank you. We have your request</b> and will reply by email.</p>`; };
+
+const hl = (s) => html`${s.split(/(⟦.*?⟧)/).map((x) => x.startsWith('⟦') ? html`<mark>${x.slice(1, -1)}</mark>` : x)}`;
+const host = (u) => { try { return new URL(u, location.origin).host + new URL(u, location.origin).pathname.replace(/\/$/, ''); } catch { return u; } };
+let cur;
+const item = (r, web) => html`<article class="res"><h2><a href="${r.url}" ${!web || r.id ? html`data-do="hit" data-id="${r.id}"` : ''} ${r.url.startsWith('/') ? '' : html`target="_blank" rel="noopener nofollow"`}>${r.title}</a></h2><div class="u">${r.kind === 'product' ? 'Product' : r.kind === 'article' ? 'Article' : host(r.url)}</div><p>${web ? r.description : hl(r.snippet || r.description)}</p></article>`;
+export async function results(p) {
+  const q = p.get('q') || '', page = Number(p.get('page')) || 1, web = p.get('in') === 'web'; title(q); const me = cur = {};
+  const u = (o) => `/search?${new URLSearchParams({ q, ...o })}`;
+  const frame = (body) => show(html`<main class="wrap">${sbox(q)}<div class="tabs" role="tablist"><button role="tab" aria-selected="${!web}" data-do="tab" data-u="${u({})}">CardioAI</button><button role="tab" aria-selected="${web}" data-do="tab" data-u="${u({ in: 'web' })}">Web</button></div><div class="cols"><div>${body}</div><aside class="box"><h2>Not sure which one fits?</h2><p class="mute small">Tell us what you need and we'll point you to it.</p>${leadForm({ query: q })}</aside></div></main>`);
+  frame(html`<p class="empty" role="status">Searching…</p>`);
+  try {
+    if (web) { const r = await get(`/public/web?q=${encodeURIComponent(q)}`); if (cur !== me) return; return frame(r.results.length ? r.results.map((x) => item(x, true)) : html`<p class="empty">${r.available ? 'No web results. Try different words.' : 'Web results are not available right now.'}</p>`); }
+    const r = await get(`/public/search?q=${encodeURIComponent(q)}&page=${page}`); if (cur !== me) return; me.log = r.logId;
+    frame(html`${r.corrected && html`<p style="margin-top:14px">Showing results for <b>${r.corrected}</b></p>`}<div id="ans"></div>${r.ads.map((a) => html`<div class="spon"><span class="tag">Sponsored</span><h2><a href="/p/${a.slug}?ad=${a.id}" data-do="adhit" data-id="${a.id}">${a.headline}</a></h2><p>${a.body}</p></div>`)}
+      ${r.results.length ? r.results.map((x) => item(x)) : html`<p class="empty">Nothing here matches "${q}". Try fewer or simpler words, look on the <a href="${u({ in: 'web' })}">web</a>, or send us your question.</p>`}
+      <div class="acts" style="margin-top:18px">${page > 1 && html`<a class="btn sm" href="${u({ page: page - 1 })}">Previous</a>`}${r.total > page * 10 && html`<a class="btn sm" href="${u({ page: page + 1 })}">Next</a>`}</div>`);
+    if (page === 1 && r.results.length) get(`/public/answer?q=${encodeURIComponent(q)}`).then(({ answer: a }) => { if (a && cur === me && $('#ans')) $('#ans').innerHTML = html`<section class="ans"><p>${a.text}</p><div class="small">${a.sources.map((s, i) => a.text.includes(`[${i + 1}]`) && html`<a href="${s.url}" ${s.url.startsWith('/') ? '' : html`target="_blank" rel="noopener"`}>[${i + 1}] ${s.title}</a> `)}</div><span class="tag">Written by AI from the pages listed. Check anything important.</span></section>`; }).catch(() => {});
+  } catch (e) { if (cur === me) frame(html`<p class="empty err">${e.message}</p>`); }
+}
+acts.tab = (b) => go(b.dataset.u); acts.hit = (a) => { post('/public/click', { doc: Number(a.dataset.id), log: cur?.log }).catch(() => {}); }; acts.adhit = (a) => { post(`/public/ads/${a.dataset.id}/click`).catch(() => {}); };
+
+export async function product(slug, p) {
+  const x = await get(`/public/products/${encodeURIComponent(slug)}`); title(x.name);
+  show(html`<main class="wrap" style="padding-top:28px"><div class="cols"><div><h1 class="big">${x.name}</h1><p style="font-size:21px;color:var(--ink);margin:18px 0 18px;max-width:40ch">${x.tagline}</p><p style="max-width:62ch">${x.description}</p><ul class="feat">${x.features.map((f) => html`<li>${f}</li>`)}</ul>
+    ${x.url && html`<a class="btn go" href="${x.url}" target="_blank" rel="noopener">Open ${x.name}</a>`}${x.plans.length ? html`<section style="margin-top:44px"><h2 style="margin-bottom:14px">Plans</h2><div class="plans">${x.plans.map((l) => html`<div class="plan ${l.popular ? 'pop' : ''}">${l.name}<span class="wide num">${l.amount_cents ? money(l.amount_cents) : 'Free'}</span><span class="mute small">${l.amount_cents ? l.interval === 'month' ? 'a month' : 'one time' : ''}${l.popular ? '. Most popular' : ''}</span></div>`)}</div></section>` : ''}</div>
+    <aside class="box"><h2>Ask about ${x.name}</h2><p class="mute small">${x.plans.length ? 'Questions, a demo, or a quote for your team.' : 'Tell us about your setup and we\'ll send a quote.'}</p>${leadForm({ product: slug, ad: p.get('ad') })}</aside></div></main>`);
+}
+export async function article(id) { const a = await get(`/public/articles/${id}`); title(a.title); show(html`<main class="article"><h1>${a.title}</h1><p class="mute small" style="margin:10px 0 24px">${date(a.created_at)}</p><div class="pre">${a.body}</div>${a.slug && html`<p style="margin-top:32px"><a class="btn go" href="/p/${a.slug}">See ${a.product}</a></p>`}</main>`); }
+
+const lines = (x) => html`<div class="tw"><table><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Amount</th></tr></thead><tbody>${x.items.map((i) => html`<tr><td>${i.description}</td><td class="r num">${i.qty}</td><td class="r num">${money(i.qty * i.unit_cents, x.currency)}</td></tr>`)}</tbody></table></div>`;
+export async function quote(tok) {
+  const x = await get(`/public/quotes/${tok}`); title('Your quote');
+  show(html`<main class="paper"><div class="box"><p class="mute">Quote from ${x.seller} for ${x.name || x.company}</p><div class="sum num">${money(x.total_cents, x.currency)}${x.interval === 'month' && html`<span class="mute" style="font-size:18px;font-weight:500;letter-spacing:0"> a month</span>`}</div><div style="margin:20px 0">${lines(x)}</div>${x.note && html`<p class="pre">${x.note}</p>`}
+    ${x.status === 'sent' ? html`<p class="mute">Valid until ${date(x.valid_until)}. ${x.interval === 'month' ? `Accepting starts a monthly plan. We'll email an invoice today and each month, due in ${x.terms} days, until you cancel.` : `We'll email the invoice when you accept. It is due in ${x.terms} days.`}</p><form class="form" data-do="accept" data-t="${tok}"><label>Type your full name to accept<input name="name" required minlength="2" autocomplete="name"></label><div class="acts"><button class="go">Accept quote</button><button type="button" data-do="decline" data-t="${tok}">Decline</button></div></form>`
+      : x.status === 'accepted' ? html`<p>Accepted by ${x.accepted_by} on ${date(x.accepted_at)}.</p>${x.invoice && html`<a class="btn go" href="/pay/${x.invoice}">View invoice</a>`}` : html`<p>This quote has ${x.status === 'declined' ? 'been declined' : 'expired'}. Reply to our email if you'd like a new one.</p>`}</div></main>`);
+}
+acts.accept = async (f) => { const r = await post(`/public/quotes/${f.dataset.t}/accept`, values(f)); go(`/pay/${r.invoice}`); };
+acts.decline = async (b) => { if (!confirm('Decline this quote?')) return; await post(`/public/quotes/${b.dataset.t}/decline`); quote(b.dataset.t); };
+export async function pay(tok, p, tries = 0) {
+  const x = await get(`/public/invoices/${tok}`); title(`Invoice ${x.number}`); const waiting = p.get('paid') && x.status === 'open';
+  show(html`<main class="paper"><div class="box"><p class="mute">Invoice ${x.number} from ${x.seller}</p><div class="sum num">${money(x.total_cents, x.currency)}</div><p class="${x.status === 'paid' ? 'st ok' : ''}" style="font-size:16px">${x.status === 'paid' ? `Paid on ${date(x.paid_at)}. Thank you.` : x.status === 'void' ? 'This invoice was cancelled. Nothing is due.' : `Due ${date(x.due_on)}`}</p><div style="margin:20px 0">${lines(x)}</div><p class="mute small">Billed to ${x.bill_to_name}, ${date(x.issued_on)}. ${x.seller_address}</p>
+    ${waiting ? html`<p role="status">${tries < 8 ? 'Confirming your payment…' : 'Your payment is still being confirmed. There is no need to pay again; this page will update once it clears.'}</p>` : x.status === 'open' ? html`${x.card && html`<button class="go" data-do="checkout" data-t="${tok}">Pay by card</button>`}${x.bank && html`<h3 style="margin:24px 0 6px">Pay by bank transfer</h3><p class="pre">${x.bank}</p><p class="mute small">Use ${x.number} as the reference.</p>`}${!x.card && !x.bank && html`<p>Reply to the invoice email and we'll send payment details.</p>`}` : ''}</div></main>`);
+  if (waiting && tries < 8) setTimeout(() => { if (location.pathname === `/pay/${tok}`) pay(tok, p, tries + 1).catch(() => {}); }, 2500);
+}
+acts.checkout = async (b) => { location.href = (await post(`/public/invoices/${b.dataset.t}/checkout`)).url; };
+export function unsubscribe(p) { title('Unsubscribe'); show(html`<main class="paper"><div class="box"><h1>Stop these emails?</h1><p style="margin-top:12px">We won't send sales emails to ${p.get('e')} again. You will still get invoices you owe and answers to questions you ask us.</p><form data-do="unsub" data-e="${p.get('e')}" data-t="${p.get('t')}"><button class="go">Unsubscribe</button></form></div></main>`); }
+acts.unsub = async (f) => { await post(`/public/unsubscribe?e=${encodeURIComponent(f.dataset.e)}&t=${encodeURIComponent(f.dataset.t)}`); f.outerHTML = html`<p role="status"><b>Done.</b> You're unsubscribed.</p>`; };
+export function login() { title('Sign in'); show(html`<main class="paper" style="max-width:420px"><div class="box"><h1 style="margin-bottom:18px">Sign in</h1><form class="form" data-do="login"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="go">Sign in</button></form></div></main>`); }
+acts.login = async (f) => { const r = await api('POST', '/auth/login', values(f)); setToken(r.token); go('/app'); };
+export function lost(m) { title('Not found'); show(html`<main class="paper"><div class="box"><h1>${m === 'Not found.' ? 'This page does not exist' : 'This page could not load'}</h1><p style="margin:12px 0 18px">${m === 'Not found.' ? 'The link may be old or incomplete.' : m}</p><a class="btn" href="/">Go to search</a></div></main>`); }
