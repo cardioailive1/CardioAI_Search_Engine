@@ -7,6 +7,7 @@ export const cfg = {
   appUrl: clean(env.APP_URL) || clean(env.RENDER_EXTERNAL_URL) || `http://localhost:${Number(env.PORT) || 4000}`,
   adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPassword: env.ADMIN_PASSWORD || '',
+  nexgenUrl: clean(env.NEXGEN_BASE_URL) || 'https://www.nexgenaiconsole.com', nexgenKey: (env.NEXGEN_API_KEY || '').trim(), nexgenModel: env.NEXGEN_MODEL || 'nexgen-pro-v1',
   anthropicKey: (env.ANTHROPIC_API_KEY || '').trim(), anthropicModel: env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
   braveKey: (env.BRAVE_SEARCH_API_KEY || '').trim(),
   resendKey: (env.RESEND_API_KEY || '').trim(), emailFrom: (env.EMAIL_FROM || '').trim(), replyTo: (env.EMAIL_REPLY_TO || '').trim(),
@@ -18,7 +19,7 @@ export const cfg = {
   dailyAiCalls: Number(env.DAILY_AI_CALLS) || 1000,
 };
 export const status = () => ({
-  ai: cfg.anthropicKey ? 'Claude' : null,
+  ai: cfg.nexgenKey ? 'NexGen' : cfg.anthropicKey ? 'Claude' : null,
   web: !!cfg.braveKey, email: !!(cfg.resendKey && cfg.emailFrom),
   stripe: !!cfg.stripeKey, stripeWebhook: !!cfg.stripeWebhookSecret,
 });

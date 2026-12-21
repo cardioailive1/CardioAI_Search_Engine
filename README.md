@@ -19,7 +19,7 @@ Design: dark and light themes (toggle top right, remembered per browser), Cardio
 
 | Key | What it turns on |
 |---|---|
-| `ANTHROPIC_API_KEY` | Search answers, written emails, articles, the agent builder. Without it agents use plain templates. |
+| `NEXGEN_API_KEY` (create it at nexgenaiconsole.com > API Keys) | Powers the agents with your own NexGen models: search answers, written emails, articles, the agent builder. `ANTHROPIC_API_KEY` works as a backup. Without either, agents use plain templates. |
 | `BRAVE_SEARCH_API_KEY` | The Web tab and the Scout agent. Paid per search; `DAILY_WEB_SEARCHES` caps it. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending email. Verify a sending domain or subdomain in Resend first. Until then emails wait in the Outbox. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Card payments. Point a Stripe webhook at `<address>/api/hooks/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. |
