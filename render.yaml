@@ -80,9 +80,10 @@ services:
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist
-    envVars:
-      - key: VITE_API_URL          # the API's public URL, e.g. https://cardioai-search-api.onrender.com
-        sync: false
+    routes:
+      - type: rewrite              # forward API calls to the API service; the browser only ever talks to this site
+        source: /api/*
+        destination: https://cardioai-search-api.onrender.com/api/*
 
 databases:
   - name: cardioai-search-db
