@@ -18,7 +18,8 @@ JWT_SECRET = os.environ.get("JWT_SECRET", "dev-only-change-me")
 DEV_OPEN = os.environ.get("DEV_OPEN", "0") == "1"               # local dev: skip auth
 
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8000")
-CORS_ORIGINS = [o for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o]
+# Tolerate stray spaces, quotes and trailing slashes pasted into the Render form: browsers send the origin without a slash.
+CORS_ORIGINS = [o.strip().strip("\"'").rstrip("/") for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
 # Outbound guardrails (CAN-SPAM / healthcare marketing)
 SENDER_NAME = os.environ.get("SENDER_NAME", "CardioAI")
