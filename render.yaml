@@ -1,93 +1,33 @@
-# CardioAI Search Engine — Render blueprint.
-# Four things: API (FastAPI), worker (agents run 24/7), static site (React UI), Postgres.
-# Prompted on first deploy for every value marked `sync: false`.
-
-envVarGroups:
-  - name: cardioai-search-shared
-    envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.7
-      - key: PUBLIC_URL            # the API's own public URL, used in unsubscribe and payment links
-        sync: false
-      - key: SENDER_NAME
-        value: CardioAI
-      - key: SENDER_EMAIL
-        sync: false                # must be a domain verified with your email provider
-      - key: POSTAL_ADDRESS        # CAN-SPAM requires a physical address in commercial email
-        sync: false
-      - key: DAILY_SEND_CAP
-        value: "50"
-      - key: MAX_DAILY_AD_SPEND_CENTS
-        value: "20000"             # hard ceiling across all live campaigns ($200/day)
-      - key: MAX_CPL_CENTS
-        value: "25000"             # agents flag any campaign above $250 per lead
-      - key: RESEND_API_KEY        # unset = dry run: nothing is emailed
-        sync: false
-      - key: STRIPE_SECRET_KEY     # unset = invoice links open a holding page
-        sync: false
-      - key: ANTHROPIC_API_KEY     # optional: better email drafts; templates are used without it
-        sync: false
-
+# Render: New > Blueprint > choose this repository. One web service (API + website) and one database.
 services:
   - type: web
-    name: cardioai-search-api
-    runtime: python
-    rootDir: backend
-    region: ohio
-    plan: starter
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    name: cardioai-search
+    runtime: node
+    plan: 0.5c-512mb          # always on; the free plan sleeps, and agents would stop with it
+    region: oregon
+    buildCommand: cd backend && npm ci --omit=dev && cd ../frontend && node build.js
+    startCommand: cd backend && exec node src/index.js
     healthCheckPath: /healthz
     envVars:
-      - fromGroup: cardioai-search-shared
-      - key: DATABASE_URL          # a group cannot reference a database, so each service sets it
-        fromDatabase:
-          name: cardioai-search-db
-          property: connectionString
-      - key: JWT_SECRET
-        generateValue: true
-      - key: ADMIN_EMAIL
-        sync: false
-      - key: ADMIN_PASSWORD        # type a long passphrase here; never put it in git or chat
-        sync: false
-      - key: CORS_ORIGINS          # the static site's URL, e.g. https://cardioai-search-ui.onrender.com
-        sync: false
-      - key: ADS_WEBHOOK_SECRET
-        generateValue: true
-      - key: STRIPE_WEBHOOK_SECRET
-        sync: false
-
-  - type: worker
-    name: cardioai-search-worker
-    runtime: python
-    rootDir: backend
-    region: ohio
-    plan: starter
-    buildCommand: pip install -r requirements.txt
-    startCommand: python -m app.worker
-    envVars:
-      - fromGroup: cardioai-search-shared
-      - key: DATABASE_URL          # a group cannot reference a database, so each service sets it
-        fromDatabase:
-          name: cardioai-search-db
-          property: connectionString
-      - key: WORKER_INTERVAL_SECONDS
-        value: "300"
-
-  - type: web
-    name: cardioai-search-ui
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite              # forward API calls to the API service; the browser only ever talks to this site
-        source: /api/*
-        destination: https://cardioai-search-api.onrender.com/api/*
+      - { key: NODE_VERSION, value: 22 }
+      - { key: NODE_ENV, value: production }
+      - key: DATABASE_URL
+        fromDatabase: { name: cardioai-search-db, property: connectionString }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }          # 12 characters or more; type it into Render, never into chat
+      - { key: APP_URL, sync: false }                 # optional; defaults to this service's own address
+      - { key: ANTHROPIC_API_KEY, sync: false }       # optional: lets agents write; without it they use templates
+      - { key: ANTHROPIC_MODEL, value: claude-sonnet-5-5 }
+      - { key: BRAVE_SEARCH_API_KEY, sync: false }    # optional: lets Scout find companies on the web
+      - { key: RESEND_API_KEY, sync: false }          # optional: without it, emails stay in the Outbox
+      - { key: EMAIL_FROM, sync: false }              # CardioAI <sales@your-verified-domain>
+      - { key: EMAIL_REPLY_TO, sync: false }
+      - { key: STRIPE_SECRET_KEY, sync: false }       # optional: card payments
+      - { key: STRIPE_WEBHOOK_SECRET, sync: false }
+      - { key: DAILY_WEB_SEARCHES, value: 500 }       # spending limits
+      - { key: DAILY_AI_CALLS, value: 1000 }
 
 databases:
   - name: cardioai-search-db
-    databaseName: cardioai_search
-    plan: basic-256mb
-    region: ohio
-    ipAllowList: []
+    plan: 0.1c-256mb
+    region: oregon
