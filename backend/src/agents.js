@@ -166,7 +166,7 @@ const run = {
   },
 
   async content(agent, note) {
-    if (!status().ai) throw new NeedsSetup('Add ANTHROPIC_API_KEY so this agent can write.');
+    if (!status().ai) throw new NeedsSetup('Add NEXGEN_API_KEY so this agent can write.');
     const p = (await productOf(agent.product_id)) || await one('SELECT p.* FROM products p WHERE active ORDER BY (SELECT count(*) FROM content c WHERE c.product_id=p.id), sort LIMIT 1');
     if (!p) throw new NeedsSetup('Add a product first.');
     const asked = await q("SELECT q FROM search_log WHERE created_at > now()-interval '30 days' GROUP BY q ORDER BY count(*) DESC LIMIT 15");
@@ -181,7 +181,7 @@ const run = {
   },
 
   async research(agent, note) {
-    if (!status().ai) throw new NeedsSetup('Add ANTHROPIC_API_KEY so this agent can write.');
+    if (!status().ai) throw new NeedsSetup('Add NEXGEN_API_KEY so this agent can write.');
     if (!agent.instructions) throw new NeedsSetup('Tell this agent what to research.');
     const own = await search(agent.instructions.slice(0, 120), { log: false }); let web = [];
     if (cfg.braveKey) web = await webSearch(agent.instructions.slice(0, 200), 8);

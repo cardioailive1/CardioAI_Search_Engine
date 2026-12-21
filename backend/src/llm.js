@@ -6,12 +6,21 @@ export async function ask({ system, prompt, maxTokens = 1200 }) {
   const provider = status().ai;
   if (!provider) return null;
   if (!await spend('ai', cfg.dailyAiCalls)) { console.warn('[ai] daily call budget reached'); return null; }
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', signal: AbortSignal.timeout(90_000),
-    headers: { 'content-type': 'application/json', 'x-api-key': cfg.anthropicKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: cfg.anthropicModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] }),
-  });
-  const data = await res.json().catch(() => ({}));
+  const nex = provider === 'NexGen';
+  let res, data;
+  if (nex) { // CardioAI's own NexGen API (nexgenaiconsole.com). The console route first, the public route as a fallback.
+    const body = JSON.stringify({ model: cfg.nexgenModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] });
+    const send = (path, headers) => fetch(`${cfg.nexgenUrl}${path}`, { method: 'POST', signal: AbortSignal.timeout(90_000), headers: { 'content-type': 'application/json', ...headers }, body });
+    res = await send('/v1/console/chat/completions', { 'x-api-key': cfg.nexgenKey, 'anthropic-version': '2023-06-01' });
+    if (res.status === 404) res = await send('/v1/chat/completions', { authorization: `Bearer ${cfg.nexgenKey}` });
+  } else {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', signal: AbortSignal.timeout(90_000),
+      headers: { 'content-type': 'application/json', 'x-api-key': cfg.anthropicKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: cfg.anthropicModel, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] }),
+    });
+  }
+  data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${provider} replied ${res.status}: ${typeof data.error === 'string' ? data.error : data.error?.message || 'no detail'}`);
   const text = (Array.isArray(data.content) ? data.content.filter((b) => b.type === 'text').map((b) => b.text).join('') : '')
     || data.choices?.[0]?.message?.content || '';

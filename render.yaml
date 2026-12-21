@@ -16,7 +16,10 @@ services:
       - { key: ADMIN_EMAIL, sync: false }
       - { key: ADMIN_PASSWORD, sync: false }          # 12 characters or more; type it into Render, never into chat
       - { key: APP_URL, sync: false }                 # optional; defaults to this service's own address
-      - { key: ANTHROPIC_API_KEY, sync: false }       # optional: lets agents write; without it they use templates
+      - { key: NEXGEN_BASE_URL, value: https://www.nexgenaiconsole.com }
+      - { key: NEXGEN_API_KEY, sync: false }          # nxr_sk_... from nexgenaiconsole.com > API Keys; powers the agents
+      - { key: NEXGEN_MODEL, value: nexgen-pro-v1 }
+      - { key: ANTHROPIC_API_KEY, sync: false }       # optional backup, used only when NEXGEN_API_KEY is empty
       - { key: ANTHROPIC_MODEL, value: claude-sonnet-5-5 }
       - { key: BRAVE_SEARCH_API_KEY, sync: false }    # optional: lets Scout find companies on the web
       - { key: RESEND_API_KEY, sync: false }          # optional: without it, emails stay in the Outbox
