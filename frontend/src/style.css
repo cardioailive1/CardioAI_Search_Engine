@@ -76,3 +76,6 @@ label{display:block;font-weight:550;font-size:14px;color:var(--text)}label>input
 @media(max-width:560px){.top .brand{font-size:15px;gap:8px}.top .brand img{width:26px;height:30px}.sbox .go{padding:0 14px}.sbox form>.i{display:none}.sbox form{padding-left:8px}.line{grid-template-columns:minmax(0,1fr) 56px 88px 32px}.fig{grid-template-columns:minmax(0,1fr)}.fig a{border-left:0;border-top:1px solid var(--line);padding:14px 20px;display:flex;justify-content:space-between;align-items:baseline;flex-direction:row-reverse}.fig .wide{margin:0}.draw{padding:18px 18px 40px}.mail .msg{padding:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media(forced-colors:active){.pipe i,.chart i{background:CanvasText;forced-color-adjust:none}}
+
+/* Server-written text shown until the page is drawn. */
+.seo{max-width:760px;margin:0 auto;padding:48px 20px}.seo li{margin:8px 0}

@@ -57,4 +57,4 @@ export function overlay(v) { last = document.activeElement; layer.innerHTML = v;
 export const money = (c, cur = 'usd') => new Intl.NumberFormat('en-US', { style: 'currency', currency: cur, ...(c % 100 === 0 && { maximumFractionDigits: 0 }) }).format(c / 100);
 export const date = (d) => d ? new Date(/^\d{4}-\d\d-\d\d$/.test(d) ? `${d}T12:00:00` : d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 export const ago = (d) => { if (!d) return 'never'; const s = (Date.now() - new Date(d)) / 1000; const f = (n, w) => `${n} ${w}${n === 1 ? '' : 's'} ago`; return s < 60 ? 'just now' : s < 3600 ? f(Math.floor(s / 60), 'minute') : s < 86400 ? f(Math.floor(s / 3600), 'hour') : f(Math.floor(s / 86400), 'day'); };
-export const title = (t) => { document.title = t ? `${t} | CardioAI Search` : 'CardioAI Search'; };
+export const title = (t) => { document.title = t ? `${t} | CardioAI Search` : 'CardioAI: AI tools for heart health | CardioAI Search'; };

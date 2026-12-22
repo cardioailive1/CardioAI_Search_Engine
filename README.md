@@ -26,6 +26,13 @@ Design: dark and light themes (toggle top right, remembered per browser), Cardio
 
 Google Ads lead forms, Zapier and email replies connect through the addresses in **Settings**.
 
+## Search engine optimisation
+
+- Home, product and published article pages are sent with their own title, description, canonical address, share preview, structured data and readable text.
+- `/sitemap.xml` updates itself when you add a product or publish an article. `/robots.txt` points to it.
+- Sign-in, dashboard, quote, invoice, unsubscribe and search result pages are marked `noindex`.
+- After deploying: if you use your own domain, set `APP_URL` to it. Add the site in Google Search Console (put the code in `GOOGLE_SITE_VERIFICATION`) and submit `sitemap.xml`.
+
 ## What agents do without asking
 
 | Agent | On its own | Waits for you |
