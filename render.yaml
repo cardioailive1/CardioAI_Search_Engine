@@ -12,7 +12,7 @@ services:
       - { key: NODE_VERSION, value: 22 }
       - { key: NODE_ENV, value: production }
       - key: DATABASE_URL
-        fromDatabase: { name: cardioai-search-db, property: connectionString }
+        fromDatabase: { name: cardioai-search-data, property: connectionString }
       - { key: ADMIN_EMAIL, sync: false }
       - { key: ADMIN_PASSWORD, sync: false }          # 12 characters or more; type it into Render, never into chat
       - { key: APP_URL, sync: false }                 # your public address, e.g. a custom domain; used in links and SEO
@@ -31,7 +31,8 @@ services:
       - { key: DAILY_WEB_SEARCHES, value: 500 }       # spending limits
       - { key: DAILY_AI_CALLS, value: 1000 }
 
+# The database must be in the same region as the service, or its internal address will not resolve.
 databases:
-  - name: cardioai-search-db
+  - name: cardioai-search-data
     plan: 0.1c-256mb
     region: oregon
