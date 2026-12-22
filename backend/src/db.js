@@ -5,7 +5,7 @@ import { cfg } from './config.js';
 pg.types.setTypeParser(1082, (v) => v); // keep DATE as 'YYYY-MM-DD'
 if (!cfg.databaseUrl) throw new Error('DATABASE_URL is not set');
 const external = /\.render\.com/.test(cfg.databaseUrl); // Render needs TLS only on its external hostname
-export const pool = new pg.Pool({ connectionString: cfg.databaseUrl, max: 10, ssl: external ? { rejectUnauthorized: false } : undefined });
+export const pool = new pg.Pool({ connectionString: cfg.databaseUrl, max: 10, ssl: external ? { rejectUnauthorized: false } : undefined, options: '-c search_path=cardioai,public' }); // own schema, so tables from any earlier app in the same database never collide
 pool.on('error', (e) => console.error('[db]', e.message));
 
 export const q = async (text, params) => (await pool.query(text, params)).rows;
@@ -20,7 +20,7 @@ export async function tx(fn) {
 export async function migrate() {
   const sql = readFileSync(new URL('./schema.sql', import.meta.url), 'utf8');
   const c = await pool.connect();
-  try { await c.query('SELECT pg_advisory_lock(7203)'); await c.query(sql); }
+  try { await c.query('SELECT pg_advisory_lock(7203)'); await c.query('CREATE SCHEMA IF NOT EXISTS cardioai'); await c.query(sql); }
   finally { await c.query('SELECT pg_advisory_unlock(7203)').catch(() => {}); c.release(); }
 }
 

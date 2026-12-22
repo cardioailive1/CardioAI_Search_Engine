@@ -8,7 +8,7 @@ Object.assign(process.env, { DATABASE_URL: process.env.TEST_DATABASE_URL || 'pos
   ALLOW_PRIVATE_FETCH: 'true', BRAVE_SEARCH_API_KEY: 'k', RESEND_API_KEY: 'k', EMAIL_FROM: 'a@cardioai.test', STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', WEBHOOK_KEY: 'hook', NEXGEN_API_KEY: '', ANTHROPIC_API_KEY: '' });
 
 const { q, one, migrate, saveSettings, pool } = await import('../src/db.js');
-await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
+await q('DROP SCHEMA IF EXISTS cardioai CASCADE'); await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
 await migrate(); await migrate(); // twice: it must be repeatable
 const { loadSecret, dispatch, propose, unsubToken } = await import('../src/messages.js'); await loadSecret();
 await (await import('../src/seed.js')).seed(); await (await import('../src/auth.js')).ensureAdmin();
