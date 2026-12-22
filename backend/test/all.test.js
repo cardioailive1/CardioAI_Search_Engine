@@ -169,3 +169,13 @@ test('agent builder and scheduler', async () => {
   for (const p of ['/api/overview', '/api/agents', '/api/messages', '/api/quotes', '/api/invoices', '/api/ads', '/api/content', '/api/products', '/api/index', '/api/settings', '/api/users', '/api/public/products']) assert.equal((await call('GET', p)).status, 200, p);
   assert.equal((await skill('content')).status, 'needs setup');
 });
+
+test('seo: page tags, sitemap, robots, escaping', async () => {
+  const { page, html } = await import('../src/seo.js');
+  const tpl = '<head><title>x</title><meta name="description" content="y"></head><body><div id="root"></div></body>';
+  const p = await page('/p/ecg-mace-risk'); const h = html(tpl, p);
+  assert.equal(p.status, 200); assert.match(h, /<title>ECG MACE Risk/); assert.match(h, /rel="canonical" href="[^"]+\/p\/ecg-mace-risk"/); assert.match(h, /application\/ld\+json/); assert.match(h, /<h1>ECG MACE Risk<\/h1>/);
+  assert.match(html(tpl, await page('/app/leads')), /noindex/); assert.equal((await page('/nothing')).status, 404); assert.equal((await page('/p/none')).status, 404);
+  const bad = html(tpl, { path: '/a/1', title: '$& <b>"', description: '</script>', data: [{ x: '</script>' }], body: '' });
+  assert.ok(!bad.includes('<b>')); assert.equal(bad.split('</script>').length, 2);
+});

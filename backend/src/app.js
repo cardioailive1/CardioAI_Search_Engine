@@ -8,6 +8,7 @@ import { cfg, status } from './config.js';
 import { q, one, settings, saveSettings, log } from './db.js';
 import { login, logout, bearer, requireUser, requireAdmin, hashPassword } from './auth.js';
 import { search, suggest, webSearch, answer, indexProducts, indexArticle, refreshTerms } from './search.js';
+import { mountSeo } from './seo.js';
 import { phiIssue, claimsIssue } from './guard.js';
 import { saveLead, qualify, receiveReply, isEmail } from './leads.js';
 import { checkUnsub, suppress } from './messages.js';
@@ -286,8 +287,7 @@ export function createApp() {
   const dist = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
   if (existsSync(dist)) {
     app.get('/config.js', (req, res) => res.type('js').send('window.API_URL="";'));
-    app.use(express.static(dist, { index: false }));
-    app.get('*', (req, res) => res.sendFile('index.html', { root: dist }));
+    mountSeo(app, dist);
   }
   app.use((e, req, res, next) => { // eslint-disable-line no-unused-vars
     if (e.expose) return res.status(e.code || e.status || 400).json({ error: e.type ? 'The request could not be read.' : e.message });

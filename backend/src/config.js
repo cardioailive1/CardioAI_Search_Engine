@@ -5,6 +5,7 @@ export const cfg = {
   databaseUrl: env.DATABASE_URL,
   // Public address used in emails, quotes and pay links. The API also serves the site itself, so its own URL always works.
   appUrl: clean(env.APP_URL) || clean(env.RENDER_EXTERNAL_URL) || `http://localhost:${Number(env.PORT) || 4000}`,
+  googleVerification: (env.GOOGLE_SITE_VERIFICATION || '').trim(),
   adminEmail: (env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPassword: env.ADMIN_PASSWORD || '',
   nexgenUrl: clean(env.NEXGEN_BASE_URL) || 'https://www.nexgenaiconsole.com', nexgenKey: (env.NEXGEN_API_KEY || '').trim(), nexgenModel: env.NEXGEN_MODEL || 'nexgen-pro-v1',
